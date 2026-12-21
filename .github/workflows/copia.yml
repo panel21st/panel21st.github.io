@@ -1,0 +1,58 @@
+# Copia de seguridad semanal de la base de Supabase (lunes 05:00 UTC, o a mano desde la pestaña Actions).
+#
+# Configuración (Settings › Secrets and variables › Actions):
+#   SUPABASE_DB_URL  cadena de conexión de Supabase (Connect › Session pooler), con la contraseña de la base.
+#   COPIA_CLAVE      contraseña con la que se cifra la copia. Guardala aparte: sin ella la copia no se puede abrir.
+# Sin esos dos secretos el trabajo se saltea sin fallar.
+#
+# La copia se cifra porque los artefactos de un repositorio público los puede bajar cualquier usuario de GitHub.
+# Incluye el esquema public (estructura y datos) y las cuentas (auth.users, auth.identities). No incluye las fotos
+# del bucket de Storage.
+# Para abrirla:  gpg -d copia-AAAA-MM-DD.tar.gz.gpg | tar -xz
+name: Copia de seguridad
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      CLAVE: ${{ secrets.COPIA_CLAVE }}
+    steps:
+      - name: Comprobar secretos
+        id: ok
+        run: |
+          if [ -n "$DB_URL" ] && [ -n "$CLAVE" ]; then echo "si=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Faltan SUPABASE_DB_URL o COPIA_CLAVE; no se hace la copia."; fi
+      - name: Instalar pg_dump 17
+        if: steps.ok.outputs.si
+        run: |
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+      - name: Exportar y cifrar
+        if: steps.ok.outputs.si
+        run: |
+          set -euo pipefail
+          PGD=/usr/lib/postgresql/17/bin/pg_dump
+          F="copia-$(date -u +%F)"
+          mkdir "$F"
+          $PGD "$DB_URL" --no-owner --no-privileges --schema=public -f "$F/public.sql"
+          $PGD "$DB_URL" --no-owner --no-privileges --data-only -t auth.users -t auth.identities -f "$F/cuentas.sql"
+          tar -czf "$F.tar.gz" "$F"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" --symmetric --cipher-algo AES256 -o "$F.tar.gz.gpg" "$F.tar.gz"
+          rm -rf "$F" "$F.tar.gz"
+          echo "ARCHIVO=$F.tar.gz.gpg" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: steps.ok.outputs.si
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90

@@ -1,0 +1,1 @@
+Configuración solo para el entorno local (dev/). En localhost el panel la usa si existe; no se publica.

@@ -1,0 +1,89 @@
+# Prueba el panel (Rust y SQL), lo compila a WebAssembly y lo publica en GitHub Pages en cada push a main.
+# Si una prueba falla, no se publica nada. En los pull requests solo corre las pruebas.
+# Requisito: Settings › Pages › Source = "GitHub Actions".
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  pruebas-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Pruebas unitarias
+        run: cargo test
+      - name: Compila para el navegador
+        run: cargo check --target wasm32-unknown-unknown
+
+  pruebas-sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Esquema (dos veces, tiene que ser repetible) y pruebas de seguridad
+        run: |
+          psql -v ON_ERROR_STOP=1 -q -f supabase/test/stubs.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/schema.sql
+          psql -v ON_ERROR_STOP=1 -q -f supabase/schema.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/test/pruebas.sql 2>&1 | tee salida.txt
+          grep -q "TODAS LAS PRUEBAS OK" salida.txt
+
+  compilar:
+    needs: [pruebas-rust, pruebas-sql]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Instalar Trunk
+        run: |
+          curl -sSL https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-x86_64-unknown-linux-gnu.tar.gz | tar -xz -C /usr/local/bin
+      - name: Compilar
+        # En un repositorio <cuenta>.github.io el sitio va en la raíz; en cualquier otro, en /<repo>/.
+        run: |
+          REPO="${{ github.event.repository.name }}"
+          if [[ "$REPO" == *.github.io ]]; then BASE="/"; else BASE="/$REPO/"; fi
+          trunk build --release --public-url "$BASE"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  publicar:
+    needs: compilar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

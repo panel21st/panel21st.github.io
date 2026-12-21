@@ -1,0 +1,12 @@
+[build]
+target = "index.html"
+dist = "dist"
+# Para GitHub Pages en https://<usuario>.github.io/<repo>/ compilar con:
+#   trunk build --release --public-url /<repo>/
+public_url = "./"
+
+[serve]
+port = 8080
+
+[watch]
+ignore = ["supabase", ".claude", "scripts", "README.md"]

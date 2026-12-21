@@ -1,0 +1,8 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "panel21", "runtimeExecutable": "cmd.exe", "runtimeArgs": ["/c", "scripts\\serve.cmd"], "port": 8080 },
+    { "name": "postgrest", "runtimeExecutable": "cmd.exe", "runtimeArgs": ["/c", "dev\\postgrest.cmd"], "port": 54330 },
+    { "name": "supabase-local", "runtimeExecutable": "python", "runtimeArgs": ["dev\\gateway.py"], "port": 54321 }
+  ]
+}

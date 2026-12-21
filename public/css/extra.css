@@ -1,0 +1,202 @@
+/* =====================================================================
+   Pulido visual — misma paleta y estructura, más profundidad y detalle.
+   Se carga después de styles.css y solo retoca; no cambia la distribución.
+   ===================================================================== */
+:root {
+  --fondo: #17182a;
+  --superficie: #222439;
+  --superficie-2: #2a2c44;
+  --borde: #303350;
+  --relieve: inset 0 1px 0 rgba(255, 255, 255, .045);
+  --sombra-tarjeta: 0 1px 0 rgba(255, 255, 255, .02), 0 12px 32px -14px rgba(4, 5, 14, .7);
+  --curva: cubic-bezier(.2, .7, .2, 1);
+}
+
+::selection { background: rgba(179, 86, 110, .45); color: #fff; }
+
+/* ------------------------------------------------------------ fondo */
+.principal {
+  background:
+    radial-gradient(900px 420px at 85% -120px, rgba(90, 42, 54, .28), transparent 70%),
+    radial-gradient(700px 380px at 0% 110%, rgba(60, 66, 120, .14), transparent 70%),
+    var(--fondo);
+}
+.contenido {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, .018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .018) 1px, transparent 1px);
+  background-size: 32px 32px;
+  background-attachment: local;
+}
+.contenido > * { animation: aparecer .28s var(--curva) both; }
+@keyframes aparecer { from { opacity: 0; transform: translateY(6px); } }
+
+/* ------------------------------------------------------------ barras de desplazamiento */
+* { scrollbar-width: thin; scrollbar-color: #3a3d5c transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #3a3d5c; border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: #4b4f74; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ------------------------------------------------------------ lateral */
+.lateral {
+  background:
+    linear-gradient(180deg, rgba(90, 42, 54, .16), transparent 220px),
+    linear-gradient(180deg, #1f2135, #1a1b2d);
+  border-right: 1px solid rgba(255, 255, 255, .05);
+  box-shadow: 1px 0 0 rgba(0, 0, 0, .35);
+}
+.menu-grupo {
+  display: flex; align-items: center; gap: 8px;
+  color: #6f7394; font-size: 10.5px; letter-spacing: .14em; font-weight: 700;
+}
+.menu-grupo::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255, 255, 255, .08), transparent); }
+.menu-item { position: relative; transition: background .18s var(--curva), color .18s, transform .18s var(--curva); }
+.menu-item:hover { background: rgba(255, 255, 255, .045); transform: translateX(2px); }
+.menu-item.activo {
+  background: linear-gradient(90deg, rgba(122, 54, 72, .6), rgba(90, 42, 54, .05));
+  box-shadow: none; font-weight: 600;
+}
+.menu-item.activo::before {
+  content: ""; position: absolute; left: -4px; top: 7px; bottom: 7px; width: 3px; border-radius: 3px;
+  background: var(--acento); box-shadow: 0 0 10px var(--brillo);
+}
+.menu-item .menu-icono { transition: color .18s, transform .18s var(--curva); }
+.menu-item:hover .menu-icono { transform: scale(1.08); }
+
+/* ------------------------------------------------------------ barra superior */
+.barra-superior {
+  background: rgba(23, 24, 42, .72);
+  backdrop-filter: blur(12px) saturate(1.2);
+  border-bottom-color: rgba(255, 255, 255, .06);
+}
+.barra-superior h1 { letter-spacing: .06em; text-shadow: 0 0 18px rgba(179, 86, 110, .25); }
+
+/* ------------------------------------------------------------ tarjetas */
+.tarjeta {
+  background: linear-gradient(180deg, #262840 0%, var(--superficie) 60%);
+  border-color: rgba(255, 255, 255, .06);
+  box-shadow: var(--relieve), var(--sombra-tarjeta);
+  position: relative;
+}
+.tarjeta::before {
+  content: ""; position: absolute; inset: 0 20% auto 20%; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(179, 86, 110, .45), transparent);
+  opacity: .55;
+}
+.tarjeta-link, .inicio-stat { transition: border-color .2s, box-shadow .2s, transform .2s var(--curva); }
+.tarjeta-link:hover, .inicio-stat:hover { transform: translateY(-2px); }
+.inicio-stat { background: rgba(255, 255, 255, .025); box-shadow: var(--relieve); }
+.dato-grande { font-family: var(--fuente-titulo); font-weight: 400; letter-spacing: 0; }
+.seccion-titulo { letter-spacing: .02em; }
+
+/* ------------------------------------------------------------ botones */
+.btn {
+  box-shadow: var(--relieve);
+  transition: background .15s, border-color .15s, box-shadow .2s, transform .1s;
+}
+.btn:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+.btn.primario {
+  background: linear-gradient(180deg, #8a3d52, var(--marca));
+  border-color: rgba(234, 176, 191, .35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 6px 18px -6px rgba(179, 86, 110, .55);
+  font-weight: 600; letter-spacing: .01em;
+}
+.btn.primario:hover:not(:disabled) {
+  background: linear-gradient(180deg, #9a4560, var(--marca-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 8px 24px -6px rgba(179, 86, 110, .7);
+}
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--acento-texto); outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ campos */
+.campo input, .campo select, .campo textarea, .entrada {
+  background: #1c1e31;
+  border-color: #363957;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .25);
+  transition: border-color .15s, box-shadow .15s, background .15s;
+}
+.campo input:hover, .campo select:hover, .campo textarea:hover, .entrada:hover { border-color: #474b6e; }
+.campo input:focus, .campo select:focus, .campo textarea:focus, .entrada:focus {
+  background: #1f2135;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgba(179, 86, 110, .2), inset 0 1px 2px rgba(0, 0, 0, .25);
+}
+.campo > span { letter-spacing: .01em; }
+
+/* ------------------------------------------------------------ tablas de datos */
+.envoltorio-tabla { border-color: rgba(255, 255, 255, .06); box-shadow: var(--sombra-tarjeta); }
+.datos th { background: #1f2136; color: #8b8eae; letter-spacing: .08em; font-size: 11px; }
+.datos tbody tr { transition: background .12s; }
+.datos tbody tr:nth-child(even) td { background: rgba(255, 255, 255, .012); }
+.datos tbody tr:hover td { background: rgba(179, 86, 110, .07); }
+.etiqueta { background: rgba(255, 255, 255, .04); border-color: rgba(255, 255, 255, .08); }
+
+/* ------------------------------------------------------------ modales y avisos */
+.modal-fondo { background: rgba(8, 9, 20, .6); backdrop-filter: blur(4px); animation: fundido .18s ease both; }
+.modal {
+  border: 1px solid rgba(255, 255, 255, .07);
+  box-shadow: var(--relieve), 0 30px 80px -20px rgba(0, 0, 0, .75), 0 0 0 1px rgba(0, 0, 0, .3);
+  animation: modal-entrar .24s var(--curva) both;
+}
+.modal header { background: linear-gradient(180deg, rgba(90, 42, 54, .18), transparent); }
+@keyframes fundido { from { opacity: 0; } }
+@keyframes modal-entrar { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+.aviso {
+  background: #262840; color: var(--texto);
+  border: 1px solid rgba(255, 255, 255, .08); border-left: 3px solid var(--exito);
+  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, .7);
+}
+.aviso.error { background: #2e2232; color: #ffd6db; border-left-color: var(--peligro); }
+
+/* ------------------------------------------------------------ acceso */
+.acceso {
+  background:
+    radial-gradient(800px 500px at 50% -10%, rgba(122, 54, 72, .35), transparent 70%),
+    linear-gradient(rgba(255, 255, 255, .02) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(255, 255, 255, .02) 1px, transparent 1px) 0 0 / 32px 32px,
+    var(--fondo);
+}
+.acceso-tarjeta {
+  background: linear-gradient(180deg, #282a42, var(--superficie));
+  border-color: rgba(255, 255, 255, .07);
+  box-shadow: var(--relieve), 0 30px 80px -24px rgba(0, 0, 0, .8);
+}
+
+/* herramientas bloqueadas: más discretas, el candado ya avisa */
+.menu-item.bloqueada { box-shadow: none; color: #c9a3ad; background: repeating-linear-gradient(135deg, rgba(239, 68, 68, .05) 0 6px, transparent 6px 12px); }
+.menu-item.bloqueada .menu-icono { color: #e07a86; }
+.menu-item.bloqueada:hover { background: rgba(239, 68, 68, .1); }
+.menu-item.bloqueada.activo { box-shadow: none; background: linear-gradient(90deg, rgba(239, 68, 68, .22), rgba(239, 68, 68, .04)); }
+.menu-item.bloqueada + .menu-item, .menu-item + .menu-item.bloqueada { margin-top: 0; }
+
+/* ------------------------------------------------------------ títulos de bloque */
+.inicio-bloque h3, .formu-lado-cab h3, .tarjeta > h3 {
+  display: flex; align-items: center; gap: 9px;
+  font-family: var(--fuente-titulo); font-weight: 400; font-size: 14px; letter-spacing: .06em; text-transform: uppercase;
+}
+.inicio-bloque h3::before, .formu-lado-cab h3::before, .tarjeta > h3::before {
+  content: ""; width: 4px; height: 14px; border-radius: 2px; flex: none;
+  background: linear-gradient(180deg, var(--acento-texto), var(--acento));
+  box-shadow: 0 0 8px var(--brillo);
+}
+.link-suave { transition: color .15s; }
+.inicio-stat b { font-family: var(--fuente-titulo); font-weight: 400; color: var(--acento-texto); }
+.inicio-hola h2 { font-size: 28px; background: linear-gradient(90deg, #fff, var(--acento-texto)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ------------------------------------------------------------ detalles de vistas */
+.tipos-act button { overflow-wrap: anywhere; hyphens: auto; transition: border-color .15s, background .15s, transform .15s var(--curva); }
+.tipos-act button:hover { transform: translateY(-1px); }
+#resumen-miembros { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)) !important; }
+#resumen-miembros .dato-grande { color: var(--acento-texto); }
+
+@media (max-width: 860px) {
+  .contenido { background-size: 24px 24px; }
+  .menu-item:hover { transform: none; }
+  .tipos-act { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
