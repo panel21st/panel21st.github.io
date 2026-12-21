@@ -44,8 +44,14 @@ jobs:
           PGD=/usr/lib/postgresql/17/bin/pg_dump
           F="copia-$(date -u +%F)"
           mkdir "$F"
-          $PGD "$DB_URL" --no-owner --no-privileges --schema=public -f "$F/public.sql"
-          $PGD "$DB_URL" --no-owner --no-privileges --data-only -t auth.users -t auth.identities -f "$F/cuentas.sql"
+          # Los errores de pg_dump pueden repetir partes de la cadena de conexión (y de la contraseña), y el registro
+          # de un repositorio público lo lee cualquiera: se descartan y solo se muestra un mensaje genérico.
+          falla() {
+            echo "::error::pg_dump no pudo exportar la base. Revisá SUPABASE_DB_URL: Session pooler, puerto 5432 y una contraseña sin @ : / # ? % (o codificada)."
+            exit 1
+          }
+          $PGD "$DB_URL" --no-owner --no-privileges --schema=public -f "$F/public.sql" 2>/dev/null || falla
+          $PGD "$DB_URL" --no-owner --no-privileges --data-only -t auth.users -t auth.identities -f "$F/cuentas.sql" 2>/dev/null || falla
           tar -czf "$F.tar.gz" "$F"
           gpg --batch --yes --pinentry-mode loopback --passphrase "$CLAVE" --symmetric --cipher-algo AES256 -o "$F.tar.gz.gpg" "$F.tar.gz"
           rm -rf "$F" "$F.tar.gz"
