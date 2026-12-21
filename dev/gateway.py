@@ -45,8 +45,11 @@ def sql(q):
 
 
 def usuario(uid):
-    fila = sql(f"select u.email, coalesce(p.discord_id,''), coalesce(p.discord_usuario,''), coalesce(p.nombre,'') "
-               f"from auth.users u left join perfiles p on p.id = u.id where u.id = '{uid}'")
+    # Como Supabase: la identidad de Discord sale de auth.identities (o del perfil, para las cuentas de demo).
+    fila = sql(f"select u.email, coalesce(p.discord_id, i.provider_id, ''), coalesce(p.discord_usuario, i.identity_data->>'full_name', ''), "
+               f"coalesce(p.nombre,'') from auth.users u left join perfiles p on p.id = u.id "
+               f"left join lateral (select provider_id, identity_data from auth.identities where user_id = u.id and provider = 'discord' "
+               f"order by created_at desc limit 1) i on true where u.id = '{uid}'")
     if not fila:
         return None
     email, did, dusr, nombre = fila.split("|")
