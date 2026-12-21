@@ -48,6 +48,18 @@ jobs:
           # de un repositorio público lo lee cualquiera: se descartan y solo se muestra un mensaje genérico.
           falla() {
             echo "::error::pg_dump no pudo exportar la base. Revisá SUPABASE_DB_URL: Session pooler, puerto 5432 y una contraseña sin @ : / # ? % (o codificada)."
+            # Diagnóstico sin datos secretos: forma de la cadena, servidor y puerto (nunca usuario ni contraseña).
+            python3 - <<'PY'
+          import os, re
+          u = os.environ["DB_URL"].strip()
+          print("empieza con postgresql:// o postgres://:", bool(re.match(r"postgres(ql)?://", u)))
+          print("cantidad de @ en la cadena:", u.count("@"), "(tiene que ser 1)")
+          print("todavía dice [YOUR-PASSWORD]:", "YOUR-PASSWORD" in u)
+          print("espacios o saltos de línea:", any(c.isspace() for c in u))
+          m = re.search(r"@([^@/:?]+)(?::(\d+))?(/[^?]*)?", u)
+          if m:
+              print("servidor:", m.group(1), "| puerto:", m.group(2), "| base:", m.group(3))
+          PY
             exit 1
           }
           $PGD "$DB_URL" --no-owner --no-privileges --schema=public -f "$F/public.sql" 2>/dev/null || falla
