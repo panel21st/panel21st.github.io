@@ -440,5 +440,25 @@ begin
   perform t.sistema();
 end $$;
 
+-- =====================================================================================================================
+--  13. Enlaces de Discord: solo el Administrador Web, solo canales de Discord, y queda en los logs
+-- =====================================================================================================================
+do $$
+declare v_url text := 'https://discord.com/channels/123456789012345678/123456789012345679'; n int;
+begin
+  perform t.como('M');
+  update ajustes set valor = jsonb_build_object('trys', v_url) where clave = 'enlaces';
+  get diagnostics n = row_count;
+  perform t.ok(n = 0, 'el Mariscal no cambia los enlaces');
+  perform t.como('A');
+  update ajustes set valor = jsonb_build_object('trys', v_url, 'emoji', '<:x:1>') where clave = 'enlaces';
+  perform t.falla($q$update ajustes set valor = '{"trys":"https://malo.es/channels/123456789012345678/123456789012345679"}' where clave = 'enlaces'$q$, 'canal de Discord');
+  perform t.falla($q$update ajustes set valor = '{"otro":"x"}' where clave = 'enlaces'$q$, 'Enlace desconocido');
+  perform t.ok(exists (select 1 from logs where accion = 'Cambió enlaces de Discord' and detalle like '%' || v_url || '%'), 'el cambio de enlaces queda en los logs');
+  perform t.como('S');
+  perform t.ok((select valor->>'trys' = v_url from ajustes where clave = 'enlaces'), 'todos leen los enlaces');
+  perform t.sistema();
+end $$;
+
 do $$ begin raise notice 'TODAS LAS PRUEBAS OK'; end $$;
 rollback;

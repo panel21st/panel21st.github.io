@@ -116,3 +116,7 @@ psql -v ON_ERROR_STOP=1 -d panel21_test -f supabase/test/stubs.sql -f supabase/s
 ```
 
 **No los corras en el proyecto real.**
+
+## Cambios para una base ya creada
+
+Los archivos de `cambios/` se pegan una vez en el SQL Editor de un proyecto que ya está en uso. En un proyecto nuevo no hacen falta: `schema.sql` ya los incluye.

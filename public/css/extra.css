@@ -395,3 +395,8 @@ table.datos { background: rgba(9, 18, 32, .92); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* enlaces de Discord (Panel de administrador) */
+.enl-tarjeta { max-width: 760px; }
+.enl-tarjeta .campo { margin-bottom: 16px; }
+.enl-tarjeta .campo small { margin-top: 4px; }

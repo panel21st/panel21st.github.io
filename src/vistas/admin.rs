@@ -20,6 +20,7 @@ use leptos::task::spawn_local;
 use serde_json::json;
 
 use crate::config::{self, nombre_rango, RANGOS, RANGO_ADMIN, RANGOS_LEGION};
+use crate::enlaces;
 use crate::estado::{app, Ruta};
 use crate::modelos::{ordenar_miembros, Log, Miembro, Perfil};
 use crate::sb::realtime;
@@ -29,7 +30,8 @@ use crate::shell::actualizar_pendientes;
 use crate::ui::{aviso, aviso_error, confirmar, fallo, tildado, valor, Vacio};
 use crate::util::{self, fecha_corta_str, fecha_hora_corta, hace_cuanto, norm_rango, para_buscar, rango_web_de, steam_a64};
 
-const PESTANAS_ADMIN: [(&str, &str); 3] = [("usuarios", "Usuarios y rangos"), ("logs", "Logs"), ("herramientas", "Habilitación de herramientas")];
+const PESTANAS_ADMIN: [(&str, &str); 4] =
+    [("usuarios", "Usuarios y rangos"), ("logs", "Logs"), ("herramientas", "Habilitación de herramientas"), ("enlaces", "Enlaces de Discord")];
 
 #[component]
 pub fn Admin(pestana: &'static str, ruta: Ruta) -> impl IntoView {
@@ -37,10 +39,11 @@ pub fn Admin(pestana: &'static str, ruta: Ruta) -> impl IntoView {
     if !a.es_admin() && a.mi_rango() < 7 {
         return view! { <div class="vacio">"Solo los mariscales y el Administrador Web pueden ver esta sección."</div> }.into_any();
     }
-    let p = PESTANAS_ADMIN.iter().find(|x| x.0 == pestana).map(|x| x.0).unwrap_or("usuarios");
+    let p = PESTANAS_ADMIN.iter().find(|x| x.0 == pestana).map(|x| x.0).filter(|x| *x != "enlaces" || a.es_admin()).unwrap_or("usuarios");
     let cuerpo = match p {
         "logs" => view! { <Logs/> }.into_any(),
         "herramientas" => view! { <Habilitacion/> }.into_any(),
+        "enlaces" => view! { <Enlaces/> }.into_any(),
         _ => view! { <Usuarios ruta=ruta/> }.into_any(),
     };
     let texto = if a.es_admin() {
@@ -54,7 +57,7 @@ pub fn Admin(pestana: &'static str, ruta: Ruta) -> impl IntoView {
             <div><h2>"Panel de administrador"</h2><p>{texto}</p></div>
         </header>
         <nav class="pestanas-vista admin-pestanas">
-            {PESTANAS_ADMIN.iter().map(|(id, t)| view! { <a href=format!("#/{id}") class:activa=*id == p>{*t}</a> }).collect_view()}
+            {PESTANAS_ADMIN.iter().filter(|(id, _)| *id != "enlaces" || a.es_admin()).map(|(id, t)| view! { <a href=format!("#/{id}") class:activa=*id == p>{*t}</a> }).collect_view()}
         </nav>
         <div id="admin-cuerpo">{cuerpo}</div>
     }
@@ -1413,5 +1416,73 @@ fn Habilitacion() -> impl IntoView {
                 </div>
             </Show>
         </div>
+    }
+}
+
+// ================================================================== ENLACES DE DISCORD (solo Administrador Web)
+
+#[component]
+fn Enlaces() -> impl IntoView {
+    let listo = RwSignal::new(false);
+    let ocupado = RwSignal::new(false);
+    let campos = StoredValue::new(enlaces::CANALES.iter().map(|c| (c.0, c.1, RwSignal::new(String::new()))).collect::<Vec<_>>());
+    let emoji = RwSignal::new(String::new());
+    spawn_local(async move {
+        match crate::api::obtener_ajustes().await {
+            Ok(x) => {
+                app().ajustes.set(x);
+                let _ = campos.try_with_value(|cs| cs.iter().for_each(|(k, _, s)| s.set(enlaces::guardado(k))));
+                emoji.try_set(enlaces::guardado(enlaces::EMOJI));
+                listo.try_set(true);
+            }
+            Err(e) => fallo(&e),
+        }
+    });
+    let guardar = move |e: ev::SubmitEvent| {
+        e.prevent_default();
+        if ocupado.get_untracked() {
+            return;
+        }
+        let mut v = serde_json::Map::new();
+        for (k, nombre, s) in campos.get_value() {
+            let t = s.get_untracked().trim().trim_end_matches('/').to_string();
+            if t.is_empty() {
+                continue;
+            }
+            if !enlaces::es_canal(&t) {
+                return aviso_error(format!("{nombre}: tiene que ser el enlace de un canal (https://discord.com/channels/servidor/canal)."));
+            }
+            v.insert(k.into(), t.into());
+        }
+        let em = emoji.get_untracked().trim().to_string();
+        if !em.is_empty() {
+            v.insert(enlaces::EMOJI.into(), em.into());
+        }
+        ocupado.set(true);
+        spawn_local(async move {
+            match enlaces::guardar(v).await {
+                Ok(()) => aviso("Enlaces guardados."),
+                Err(e) => fallo(&e),
+            }
+            ocupado.try_set(false);
+        });
+    };
+    view! {
+        <form class="tarjeta enl-tarjeta" on:submit=guardar>
+            <p class="tenue herr-ayuda">"Canales a los que llevan los formatos. En Discord: clic derecho en el canal → "<strong>"Copiar enlace"</strong>". Si dejás uno vacío, ese botón no aparece. Los demás ven el cambio al recargar el panel."</p>
+            <Show when=move || listo.get() fallback=|| view! { <div class="vacio">"Cargando…"</div> }>
+                {enlaces::CANALES.iter().zip(campos.get_value()).map(|((k, nombre, ayuda), (_, _, s))| view! {
+                    <label class="campo"><span>{*nombre}</span>
+                        <input type="url" class="mono" name=*k maxlength="200" placeholder="https://discord.com/channels/…" autocomplete="off"
+                            prop:value=move || s.get() on:input=move |e| s.set(valor(&e))/>
+                        <small class="tenue">{*ayuda}</small></label>
+                }).collect_view()}
+                <label class="campo"><span>"Emoji del rol de PJ"</span>
+                    <input class="mono" name="emoji" maxlength="80" placeholder="<:nombre:123456789012345678>" autocomplete="off"
+                        prop:value=move || emoji.get() on:input=move |e| emoji.set(valor(&e))/>
+                    <small class="tenue">"Va a los costados del título. Para uno del servidor, escribí "<code>"\\:nombre:"</code>" en Discord y copiá lo que aparece. Vacío = sin emoji."</small></label>
+                <button class="btn primario" disabled=move || ocupado.get()>"Guardar enlaces"</button>
+            </Show>
+        </form>
     }
 }

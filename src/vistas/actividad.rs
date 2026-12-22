@@ -20,6 +20,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api;
 use crate::config::{self, color_tipo_act, MINUTOS_ANULAR, RANGOS_LEGION};
+use crate::enlaces;
 use crate::estado::{app, Ruta};
 use crate::modelos::{miembro_en_fecha, ordenar_miembros, Actividad, HistorialRango, Miembro, TipoActividad};
 use crate::sb::realtime::suscribir_vista;
@@ -43,9 +44,6 @@ const ENTRENAMIENTOS: [&str; 3] = ["ent_21", "ent_bu", "ent_esp"];
 const ESPECIALIZACIONES: [(&str, &str); 3] = [("ASE", "Asalto"), ("APE", "Apoyo"), ("RNE", "Reconocimiento")];
 const LISTAS: [&str; 2] = ["pasaron", "no_pasaron"];
 
-const CANAL_TRYS: &str = "https://discord.com/channels/656914030073610282/657356592894705695";
-const CANAL_ENTRENAMIENTOS: &str = "https://discord.com/channels/656914030073610282/742479225289834626";
-const CANAL_ROL_PJ: &str = "https://discord.com/channels/656914030073610282/1055647922219401256";
 const LINEA: &str = "―――――――";
 
 fn nombre_esp(e: &str) -> Option<&'static str> {
@@ -636,9 +634,12 @@ impl F {
             let consistio = limpia_txt(&self.consistio.get());
             if self.es("rol_pj") {
                 let raya = "---------------------------------";
-                let emo = "<:21st_unity:1038993433068576861>";
+                let titulo = match enlaces::emoji() {
+                    Some(emo) => format!("**{emo}  [Rol de PJ 21st] {emo} **"),
+                    None => "**[Rol de PJ 21st]**".to_string(),
+                };
                 return [
-                    format!("**{emo}  [Rol de PJ 21st] {emo} **"),
+                    titulo,
                     raya.into(),
                     format!("**Fecha**: {fecha_txt}"),
                     format!("**Lugar**: {lugar}"),
@@ -745,14 +746,14 @@ impl F {
         let t = self.est(&p.uid).informe;
         !t.is_empty() && self.falta_informe().is_empty() && t == self.texto_informe(p)
     }
-    fn canal(&self) -> &'static str {
-        if self.es("rol_pj") {
-            CANAL_ROL_PJ
+    fn canal(&self) -> Option<String> {
+        enlaces::canal(if self.es("rol_pj") {
+            "rol_pj"
         } else if self.es_entren() {
-            CANAL_ENTRENAMIENTOS
+            "entrenamientos"
         } else {
-            CANAL_TRYS
-        }
+            "trys"
+        })
     }
 }
 
@@ -1464,11 +1465,13 @@ fn link_item(f: F, uid: String) -> impl IntoView {
         let txt = f.texto_informe(&p);
         f.inf.update(|m| m.entry(p.uid.clone()).or_default().informe = txt.clone());
         let nombre = p.nombre.clone();
+        let con_canal = untrack(|| f.canal()).is_some();
         spawn_local(async move {
             if copiar_texto(&txt).await {
                 aviso(format!(
-                    "Informe{} copiado. Tocá \"Ir al canal de Discord\" y pegalo con Ctrl+V.",
-                    if nombre.is_empty() { String::new() } else { format!(" de {nombre}") }
+                    "Informe{} copiado. {} con Ctrl+V.",
+                    if nombre.is_empty() { String::new() } else { format!(" de {nombre}") },
+                    if con_canal { "Tocá \"Ir al canal de Discord\" y pegalo" } else { "Pegalo en su canal de Discord" }
                 ));
                 f.respaldo.try_set(None);
                 f.nota_extra.try_set(None);
@@ -1495,7 +1498,7 @@ fn link_item(f: F, uid: String) -> impl IntoView {
                 class:primario=move || falta.get().is_empty() && !listo.get() on:click=generar>
                 {move || if listo.get() { "Copiar de nuevo" } else { "Generar informe" }}
             </button>
-            <a class="btn primario" data-canal="" href=move || f.canal() target="_blank" rel="noopener" hidden=move || !listo.get()>"Ir al canal de Discord"</a>
+            <a class="btn primario" data-canal="" href=move || f.canal() target="_blank" rel="noopener" hidden=move || !listo.get() || f.canal().is_none()>"Ir al canal de Discord"</a>
         </div>
     }
 }

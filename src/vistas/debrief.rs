@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::api;
 use crate::config::{self, color_tipo_act};
+use crate::enlaces;
 use crate::estado::app;
 use crate::modelos::{ordenar_miembros, Miembro};
 use crate::ui::fecha::SelectorFecha;
@@ -20,8 +21,6 @@ use crate::util::{self, indice_rango, plural};
 
 use super::actividad::{copiar_texto, mencion};
 
-const CANAL_DEBRIEF: &str = "https://discord.com/channels/656914030073610282/758707572579893268";
-const CANAL_FALTANTES: &str = "https://discord.com/channels/656914030073610282/692111366991118387";
 const CLAVE_DEBRIEF: &str = "bd21_debrief_v1";
 const RAMAS: [(&str, &str); 3] = [("asalto", "Asalto"), ("apoyo", "Apoyo"), ("recon", "Reconocimiento")];
 const SEPARADOR: &str = "━━━━━━━━";
@@ -289,7 +288,10 @@ fn FormDebrief(miembros: Arc<Vec<Miembro>>, ronda: RwSignal<u32>) -> impl IntoVi
             ]);
             l.extend(renglones(&part.get_untracked()).into_iter().map(|x| format!("<{x}>")));
             l.push("```".into());
-            l.push(format!("Si falta alguno me taguean en {CANAL_FALTANTES}"));
+            l.push(match enlaces::canal("faltantes") {
+                Some(c) => format!("Si falta alguno me taguean en {c}"),
+                None => "Si falta alguno me taguean".to_string(),
+            });
             l.join("\n")
         }
     };
@@ -318,7 +320,11 @@ fn FormDebrief(miembros: Arc<Vec<Miembro>>, ronda: RwSignal<u32>) -> impl IntoVi
         salida.set(Some(txt.clone()));
         spawn_local(async move {
             if copiar_texto(&txt).await {
-                aviso("Informe copiado. Tocá \"Ir al canal de felicitaciones\" y pegalo con Ctrl+V.");
+                aviso(if untrack(|| enlaces::canal("debrief")).is_some() {
+                    "Informe copiado. Tocá \"Ir al canal de felicitaciones\" y pegalo con Ctrl+V."
+                } else {
+                    "Informe copiado. Pegalo en el canal de felicitaciones con Ctrl+V."
+                });
             } else {
                 gloo_timers::future::TimeoutFuture::new(0).await;
                 if let Some(t) = ta.try_get_untracked().flatten() {
@@ -364,7 +370,7 @@ fn FormDebrief(miembros: Arc<Vec<Miembro>>, ronda: RwSignal<u32>) -> impl IntoVi
                     <textarea name="part" rows="8" maxlength="5000" class="mono" prop:value=move || part.get() on:input=move |e| part.set(valor(&e))></textarea></div>
                 <div class="deb-acciones">
                     <button type="submit" class="btn primario">"Generar y copiar informe"</button>
-                    <a class="btn primario" id="deb-canal" href=CANAL_DEBRIEF target="_blank" rel="noopener" hidden=move || salida.with(|s| s.is_none())>"Ir al canal de felicitaciones"</a>
+                    <a class="btn primario" id="deb-canal" href=move || enlaces::canal("debrief") target="_blank" rel="noopener" hidden=move || salida.with(|s| s.is_none()) || enlaces::canal("debrief").is_none()>"Ir al canal de felicitaciones"</a>
                     <button type="button" class="btn" id="deb-limpiar" on:click=limpiar>"Empezar de nuevo"</button>
                 </div>
                 <textarea id="deb-salida" class="mono" rows="14" readonly aria-label="Informe generado" node_ref=ta

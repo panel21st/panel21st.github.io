@@ -45,6 +45,7 @@ pub fn vista(id: &'static str, ruta: Ruta) -> AnyView {
         "admin" | "usuarios" => view! { <admin::Admin pestana="usuarios" ruta=ruta/> }.into_any(),
         "logs" => view! { <admin::Admin pestana="logs" ruta=ruta/> }.into_any(),
         "herramientas" => view! { <admin::Admin pestana="herramientas" ruta=ruta/> }.into_any(),
+        "enlaces" => view! { <admin::Admin pestana="enlaces" ruta=ruta/> }.into_any(),
         _ => view! { <div class="vacio">"Sección desconocida."</div> }.into_any(),
     }
 }

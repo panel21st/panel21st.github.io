@@ -17,6 +17,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api;
 use crate::config;
+use crate::enlaces;
 use crate::estado::{app, Ruta};
 use crate::modelos::{Inactividad, Miembro};
 use crate::sb::realtime::suscribir_vista;
@@ -40,7 +41,6 @@ const DURACIONES: [(i64, &str); 6] = [(7, "1 semana"), (14, "2 semanas"), (21, "
 const MIN_DIAS: i64 = 7;
 /// Igual que en la base (hasta - desde <= 120).
 const MAX_DIAS: i64 = 121;
-const CANAL_INACTIVIDAD: &str = "https://discord.com/channels/656914030073610282/834194694766329856";
 
 fn nombre_tipo(t: &str) -> String {
     TIPOS.iter().find(|x| x.0 == t).map(|x| x.1.to_string()).unwrap_or_else(|| t.to_string())
@@ -317,12 +317,15 @@ fn FormInactividad(yo: Miembro, mias: RwSignal<Option<Vec<Inactividad>>>, ronda:
             b.click();
         }
     };
+    let canal = Memo::new(|_| enlaces::canal("inactividad"));
     let copiar = move |_| {
         let Some(h) = hasta() else { return };
         let texto = informe(tipo.get_untracked(), hoy, h, &motivo.get_untracked());
         spawn_local(async move {
             let ok = copiar_texto(&texto).await;
-            abrir_pestana(CANAL_INACTIVIDAD);
+            if let Some(c) = canal.get_untracked() {
+                abrir_pestana(&c);
+            }
             if ok {
                 aviso("Informe copiado. Pegalo en el canal de Discord y mandalo.");
             } else {
@@ -426,8 +429,8 @@ fn FormInactividad(yo: Miembro, mias: RwSignal<Option<Vec<Inactividad>>>, ronda:
             <div class="vista-previa" id="resumen-inact">{resumen}</div>
             <div class="campo informe-inact"><span>"Informe para Discord"</span>
                 <pre class="informe-texto" class:tenue=move || !listo() id="informe-inact">{texto_informe}</pre>
-                <button type="button" class="btn btn-ancho" id="btn-informe-inact" disabled=move || !listo() on:click=copiar>"📋 Copiar el informe y abrir el canal de Discord"</button>
-                <small class="tenue" style="margin-top:4px">"Se copia el informe y se abre el canal de inactividades: pegalo ahí (Ctrl+V) y mandalo."</small>
+                <button type="button" class="btn btn-ancho" id="btn-informe-inact" disabled=move || !listo() on:click=copiar>{move || if canal.get().is_some() { "📋 Copiar el informe y abrir el canal de Discord" } else { "📋 Copiar el informe" }}</button>
+                <small class="tenue" style="margin-top:4px">{move || if canal.get().is_some() { "Se copia el informe y se abre el canal de inactividades: pegalo ahí (Ctrl+V) y mandalo." } else { "Se copia el informe: pegalo en el canal de inactividades de Discord (Ctrl+V) y mandalo." }}</small>
             </div>
             <label class="campo"><span>"Link de tu mensaje en Discord"</span>
                 <input name="link" type="url" required class="mono" placeholder="https://discord.com/channels/…" node_ref=input_link

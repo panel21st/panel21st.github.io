@@ -351,7 +351,7 @@ const fn oculta(mut s: Seccion, padre: Option<&'static str>) -> Seccion {
     s
 }
 
-pub const SECCIONES: [Seccion; 24] = [
+pub const SECCIONES: [Seccion; 25] = [
     sec("inicio", "Inicio", "▦", "Principal", 2),
     oculta(sec("anuncios", "Anuncios", "✉", "Principal", 2), None),
     sec("perfil", "Mi perfil", "◉", "Principal", 2),
@@ -376,6 +376,7 @@ pub const SECCIONES: [Seccion; 24] = [
     oculta(sec("usuarios", "Panel de administrador · Usuarios y rangos", "⚙", "Comandancia", 7), Some("admin")),
     oculta(sec("logs", "Panel de administrador · Logs", "☷", "Comandancia", 7), Some("admin")),
     oculta(sec("herramientas", "Panel de administrador · Habilitación de herramientas", "⚙", "Comandancia", 7), Some("admin")),
+    oculta(sec("enlaces", "Panel de administrador · Enlaces de Discord", "⚙", "Comandancia", RANGO_ADMIN), Some("admin")),
 ];
 
 pub fn seccion(id: &str) -> Option<&'static Seccion> {
