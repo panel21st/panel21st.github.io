@@ -318,7 +318,6 @@ pub fn Calendario(ruta: Ruta) -> impl IntoView {
         .iter()
         .map(|t| view! { <span><i style=format!("background:{}", t.color)></i>{t.nombre}</span> })
         .collect_view();
-    let reglas = format!("{} Reglas", config::svg_icono("reglamento", "§"));
 
     view! {
         <Show when=move || listo.get() fallback=|| view! { <Vacio texto="Cargando…"/> }>
@@ -331,7 +330,6 @@ pub fn Calendario(ruta: Ruta) -> impl IntoView {
                         <h2 id="cal-titulo">{move || { let (a, m) = c.mes.get(); format!("{} {}", nombre_mes(m), a) }}</h2>
                         <button class="btn chico" aria-label="Mes siguiente" on:click=move |_| mover(c, 1)>"›"</button>
                         <button class="btn chico" id="cal-hoy" title="Volver a hoy" on:click=hoy_btn>"Hoy"</button>
-                        <a class="btn chico cal-reglas" href="#/reglamento" title="Reglas del calendario (Reglamento)" inner_html=reglas.clone()></a>
                     </div>
                     <div class="tarjeta cal-panel" id="cal-panel">{move || panel(c)}</div>
                     <div class="tarjeta cal-leyenda">

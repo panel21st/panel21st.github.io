@@ -737,7 +737,7 @@ fn borrar_cuenta(u: U, id: String) {
     let Some(p) = u.perfil(&id) else { return };
     spawn_local(async move {
         let txt = format!(
-            "¿Borrar la cuenta de {} ({})? No se puede deshacer. El miembro de la legión no se borra (queda sin cuenta), pero sí se borran los temas y comentarios del foro y los avisos de inactividad que cargó esa cuenta.",
+            "¿Borrar la cuenta de {} ({})? No se puede deshacer. El miembro de la legión no se borra (queda sin cuenta), pero sí se borran los avisos de inactividad que cargó esa cuenta.",
             p.nombre,
             cuenta_txt(&p)
         );
@@ -1194,14 +1194,13 @@ fn Rechazadas(u: U) -> impl IntoView {
 
 // ================================================================== LOGS
 
-const SECCIONES_LOG: [(&str, &str); 8] = [
+const SECCIONES_LOG: [(&str, &str); 7] = [
     ("Actividades", "#c026d3"),
     ("Miembros", "#5b9cf5"),
     ("Calendario", "#3cc9a0"),
     ("Inactividades", "#a78bfa"),
     ("Cuentas", "#f5b942"),
     ("Anuncios", "#e5484d"),
-    ("Reglamento", "#94a3b8"),
     ("Herramientas", "#f97316"),
 ];
 const POR_PAGINA: usize = 300;
@@ -1291,7 +1290,7 @@ fn Logs() -> impl IntoView {
     view! {
         <section class="tarjeta logs-tarjeta">
             <header class="nom-cabecera"><span class="nom-icono" inner_html=config::svg_icono("logs", "")></span>
-                <div><h2>"Logs del panel"</h2><p>"Quién hizo qué y cuándo: actividades, miembros, calendario, inactividades, cuentas, anuncios, reglamento y herramientas."</p></div>
+                <div><h2>"Logs del panel"</h2><p>"Quién hizo qué y cuándo: actividades, miembros, calendario, inactividades, cuentas, anuncios y herramientas."</p></div>
             </header>
             <div class="herramientas">
                 <input class="entrada" id="logs-buscar" placeholder="Buscar por persona, acción o detalle…" style="max-width:320px"

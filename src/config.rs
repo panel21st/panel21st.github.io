@@ -351,17 +351,15 @@ const fn oculta(mut s: Seccion, padre: Option<&'static str>) -> Seccion {
     s
 }
 
-pub const SECCIONES: [Seccion; 25] = [
+pub const SECCIONES: [Seccion; 23] = [
     sec("inicio", "Inicio", "▦", "Principal", 2),
     oculta(sec("anuncios", "Anuncios", "✉", "Principal", 2), None),
     sec("perfil", "Mi perfil", "◉", "Principal", 2),
     sec("escalafon", "Escalafón", "≡", "Principal", 2),
     sec("calendario", "Calendario", "▤", "Principal", 2),
-    sec("reglamento", "Reglamento", "§", "Principal", 2),
     sec("debrief", "Herramienta de Debrief", "✎", "Principal", 2),
     sec("actividad", "Registrar actividad", "✚", "Principal", 2),
     sec("inactividad", "Informar inactividad", "☾", "Principal", 2),
-    sec("foro", "Reporte de bugs", "✎", "Principal", 2),
     sec("suboficiales", "Actividad de Sub-Oficiales", "◆", "Oficialidad", 4),
     sec("elites", "Actividad de Élites", "▲", "Oficialidad", 4),
     sec("bu", "Blackout Unit", "⬢", "Oficialidad", 4),
@@ -399,13 +397,11 @@ pub fn icono_menu(id: &str) -> Option<&'static str> {
         "perfil" => r#"<circle cx="12" cy="8" r="4"/><path d="M4 21c1.4-4 4.4-6 8-6s6.6 2 8 6"/>"#,
         "escalafon" => r#"<path d="M12 3 4 7l8 4 8-4z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/>"#,
         "calendario" => r#"<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>"#,
-        "reglamento" => r#"<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7h6M9 11h6"/>"#,
         "debrief" => r#"<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>"#,
         "actividad" => r#"<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>"#,
         "inactividad" => r#"<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/>"#,
         "anuncios_cmd" => r#"<path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11"/>"#,
         "inactividades" => r#"<path d="M15.5 14A7 7 0 1 1 8 5.5a5.2 5.2 0 0 0 7.5 8.5z"/><path d="M17 5h4M18 9h3M14 19h7"/>"#,
-        "foro" => r#"<rect x="8" y="7" width="8" height="13" rx="4"/><path d="M12 7V5M9.5 4.5 10.5 6M14.5 4.5 13.5 6M4 13h4M16 13h4M5 19l3-1.5M19 19l-3-1.5M5 8l3 2M19 8l-3 2"/>"#,
         "suboficiales" => r#"<path d="m5 9 7-4 7 4M5 14l7-4 7 4M5 19l7-4 7 4"/>"#,
         "elites" => r#"<path d="M12 3l8 3v6c0 4.6-3.4 8-8 9-4.6-1-8-4.4-8-9V6z"/><path d="m9 12 2 2 4-4"/>"#,
         "bu" => r#"<path d="M9 2.5C4.3 4.6 4 11.2 9.6 14.2"/><path d="M15 2.5c4.7 2.1 5 8.7-.6 11.7"/><path d="M12 4.5c-1.9 3.2-1.9 8.3 0 12.8 1.9-4.5 1.9-9.6 0-12.8z"/><path d="M10.2 18.6c-3.6.1-6.4-1.5-7.9-4.4M13.8 18.6c3.6.1 6.4-1.5 7.9-4.4"/><path d="M10.8 21.3c-3 .1-5.4-.8-7-2.5M13.2 21.3c3 .1 5.4-.8 7-2.5"/>"#,

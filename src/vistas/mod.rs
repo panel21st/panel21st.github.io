@@ -7,7 +7,6 @@ pub mod ascensos;
 pub mod calendario;
 pub mod debrief;
 pub mod escalafon;
-pub mod foro;
 pub mod inactividad;
 pub mod inicio;
 pub mod miembros;
@@ -16,7 +15,6 @@ pub mod notificaciones;
 pub mod orden;
 pub mod perfil;
 pub mod planillas;
-pub mod reglamento;
 pub mod revision;
 
 use leptos::prelude::*;
@@ -30,12 +28,10 @@ pub fn vista(id: &'static str, ruta: Ruta) -> AnyView {
         "perfil" => view! { <perfil::Perfil ruta=ruta/> }.into_any(),
         "escalafon" => view! { <escalafon::Escalafon/> }.into_any(),
         "calendario" => view! { <calendario::Calendario ruta=ruta/> }.into_any(),
-        "reglamento" => view! { <reglamento::Reglamento/> }.into_any(),
         "debrief" => view! { <debrief::Debrief/> }.into_any(),
         "actividad" => view! { <actividad::RegistrarActividad ruta=ruta/> }.into_any(),
         "inactividad" => view! { <inactividad::InformarInactividad/> }.into_any(),
         "inactividades" => view! { <inactividad::Inactividades ruta=ruta/> }.into_any(),
-        "foro" => view! { <foro::Foro ruta=ruta/> }.into_any(),
         "oficiales" | "suboficiales" | "elites" | "bu" => view! { <planillas::Planilla id=id ruta=ruta/> }.into_any(),
         "ascensos" => view! { <ascensos::Ascensos ruta=ruta/> }.into_any(),
         "nombres" => view! { <nombres::Nombres/> }.into_any(),

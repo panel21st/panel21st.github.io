@@ -371,13 +371,13 @@ table.datos { background: rgba(9, 18, 32, .92); }
   from { opacity: 0; transform: translateY(6px); }
   40% { opacity: .85; }
 }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(2) { animation-delay: 35ms; }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(3) { animation-delay: 70ms; }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(4) { animation-delay: 105ms; }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(5) { animation-delay: 140ms; }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(6) { animation-delay: 175ms; }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(7) { animation-delay: 210ms; }
-.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .reglamento, .usr-resumen) > :nth-child(n+8) { animation-delay: 245ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(2) { animation-delay: 35ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(3) { animation-delay: 70ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(4) { animation-delay: 105ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(5) { animation-delay: 140ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(6) { animation-delay: 175ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(7) { animation-delay: 210ms; }
+.contenido :is(.rejilla, .inicio-grid, .inicio-col, .formu-cols, .usr-resumen) > :nth-child(n+8) { animation-delay: 245ms; }
 /* filas de tablas: solo las primeras, muy rápido */
 .datos tbody tr:nth-child(-n+12) { animation: fila-entra .2s ease both; }
 .datos tbody tr:nth-child(2) { animation-delay: 15ms; } .datos tbody tr:nth-child(3) { animation-delay: 30ms; }

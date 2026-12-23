@@ -14,14 +14,11 @@ use web_sys::{MessageEvent, WebSocket};
 use super::{anon_key, auth, url_base};
 
 /// Tablas publicadas en `supabase_realtime` (ver schema.sql).
-pub const TABLAS: [&str; 15] = [
+pub const TABLAS: [&str; 12] = [
     "registros",
     "miembros",
     "eventos",
-    "reglamento",
     "actividades",
-    "foro_temas",
-    "foro_comentarios",
     "inactividades",
     "perfiles",
     "ascensos_revisiones",

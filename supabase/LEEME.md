@@ -120,3 +120,7 @@ psql -v ON_ERROR_STOP=1 -d panel21_test -f supabase/test/stubs.sql -f supabase/s
 ## Cambios para una base ya creada
 
 Los archivos de `cambios/` se pegan una vez en el SQL Editor de un proyecto que ya está en uso. En un proyecto nuevo no hacen falta: `schema.sql` ya los incluye.
+
+## Tablas sin pantalla
+
+El panel ya no tiene las secciones Reglamento ni Reporte de bugs. Sus tablas (`reglamento`, `foro_temas`, `foro_comentarios`) siguen en el esquema para no perder lo que tengan cargado, pero ninguna pantalla las usa.

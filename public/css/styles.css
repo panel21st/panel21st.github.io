@@ -220,48 +220,9 @@ table.datos.ajustada { table-layout: fixed; min-width: 0; }
 .datos.ajustada td .sub, .datos.ajustada td .copiar { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .datos.ajustada td .copiar { display: inline-block; vertical-align: bottom; }
 
-/* ------------------------------------------------------------ foro de administración */
-.foro { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; align-items: start; }
-.foro-lista { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; }
-.foro-lista-cab { display: flex; gap: 8px; }
-.foro-lista-cab .entrada { flex: 1; min-width: 0; }
-#foro-temas { border: 1px solid var(--borde-fuerte); border-radius: var(--radio); background: var(--superficie);
-  max-height: calc(100vh - 230px); overflow-y: auto; }
-.foro-item { display: block; padding: 10px 12px; border-bottom: 1px solid var(--borde); color: var(--texto); text-decoration: none; }
-.foro-item:last-child { border-bottom: 0; }
-.foro-item:hover { background: var(--superficie-2); }
-.foro-item.activo { background: var(--acento-suave); box-shadow: inset 3px 0 0 var(--acento); }
-.foro-item-titulo { font-weight: 600; font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere; }
-.foro-pin { margin-right: 4px; font-size: 11px; }
-.foro-item-meta { font-size: 12px; color: var(--texto-3); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.foro-cuenta { margin-left: auto; }
-.foro-tema { min-height: 300px; padding: 20px 22px; }
-.foro-tema-cab { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding-bottom: 12px;
-  border-bottom: 1px solid var(--borde); margin-bottom: 14px; flex-wrap: wrap; }
-.foro-tema-cab h2 { margin: 0 0 4px; font-size: 19px; overflow-wrap: anywhere; }
-.foro-acciones { display: flex; gap: 6px; flex-shrink: 0; }
-.foro-texto { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; font-size: 14px; }
-.foro-sub { font-size: 14px; margin: 22px 0 10px; display: flex; gap: 6px; align-items: center; }
-.foro-sub span { font-size: 11.5px; color: var(--texto-3); background: var(--superficie-2); border: 1px solid var(--borde);
-  border-radius: 999px; padding: 0 7px; }
-.foro-comentarios { display: flex; flex-direction: column; }
-.foro-com { display: flex; gap: 10px; padding: 12px 0; border-top: 1px solid var(--borde); }
-.foro-com:first-child { border-top: 0; padding-top: 2px; }
-.foro-avatar { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--acento-suave); color: var(--acento-texto);
-  display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-.foro-com-cuerpo { flex: 1; min-width: 0; }
-.foro-com-cab { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin-bottom: 3px; }
-.foro-com-cab .tenue { font-size: 12px; }
 .btn-link { border: 0; background: none; padding: 0; font: inherit; font-size: 12px; color: var(--texto-3); cursor: pointer; }
 .btn-link:hover { color: var(--texto); text-decoration: underline; }
 .btn-link.peligro:hover { color: var(--peligro); }
-.foro-responder { margin-top: 14px; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--superficie); overflow: hidden; }
-.foro-responder:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px var(--acento-suave); }
-.foro-responder textarea { display: block; width: 100%; min-height: 76px; border: 0; outline: none; resize: vertical; padding: 10px 12px;
-  font: inherit; font-size: 14px; background: none; color: var(--texto); }
-.foro-responder-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px 6px 12px;
-  border-top: 1px solid var(--borde); background: var(--superficie-2); font-size: 12px; }
-@media (max-width: 900px) { .foro { grid-template-columns: 1fr; } .foro-lista { position: static; } #foro-temas { max-height: 280px; } }
 
 /* Hoja dividida en tablas chicas lado a lado (Élites) */
 .hoja-contenedor.con-secciones { border: 0; background: none; max-height: none; overflow: visible; padding-top: 12px; }
@@ -297,7 +258,7 @@ table.datos { width: 100%; border-collapse: collapse; background: var(--superfic
 .etiqueta { display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--superficie-2); border: 1px solid var(--borde); }
 .etiqueta.admin { background: var(--acento-suave); color: var(--acento-texto); border-color: transparent; }
 
-/* reglamento: celdas editables */
+/* celdas editables */
 .datos td.editable { padding: 0; }
 .datos td.editable textarea { width: 100%; min-height: 40px; border: 0; padding: 10px 14px; background: transparent; resize: vertical; outline: none; display: block; }
 .datos td.editable textarea:focus { background: var(--superficie-2); box-shadow: inset 0 0 0 2px var(--seleccion); }
@@ -392,18 +353,6 @@ a.sub:hover { color: var(--acento); text-decoration: underline; }
 .interruptor.chico { align-items: center; gap: 6px; font-size: 13px; color: var(--texto-2); white-space: nowrap; }
 .interruptor.chico input { width: 15px; height: 15px; margin: 0; }
 
-/* ------------------------------------------------------------ reglamento */
-.reglamento { display: grid; gap: 14px; max-width: 920px; }
-.seccion-reglamento header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.seccion-reglamento header h3 { margin: 0; flex: 1; font-size: 15.5px; }
-.seccion-reglamento header .acciones { display: flex; gap: 6px; flex-wrap: wrap; }
-.seccion-reglamento.bloqueada { background: var(--superficie-2); }
-.texto-reglamento { line-height: 1.6; color: var(--texto); }
-.texto-reglamento p { margin: 0 0 8px; }
-.texto-reglamento ul { margin: 0 0 8px; padding-left: 20px; }
-.texto-reglamento li { margin-bottom: 4px; }
-.bloque-codigo { background: var(--superficie-2); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px;
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12.5px; white-space: pre-wrap; margin: 0 0 10px; }
 
 /* ------------------------------------------------------------ registrar actividad */
 /* Registrar actividad / Informar inactividad: formulario y lo propio al lado */
@@ -753,8 +702,7 @@ a { color: var(--acento-texto); }
 
 /* Campos */
 .campo input, .campo select, .campo textarea, .entrada { background: #1f2133; border-color: var(--borde-fuerte); border-radius: 10px; }
-.campo input:focus, .campo select:focus, .campo textarea:focus, .entrada:focus,
-.foro-responder:focus-within, .selector-acomp:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(179, 86, 110, .18), 0 0 14px rgba(179, 86, 110, .18); }
+.campo input:focus, .campo select:focus, .campo textarea:focus, .entrada:focus, .selector-acomp:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px rgba(179, 86, 110, .18), 0 0 14px rgba(179, 86, 110, .18); }
 select option { background: var(--superficie); color: var(--texto); }
 
 /* Pantalla de acceso */
@@ -1293,34 +1241,6 @@ body.ordenando .barra-superior::after { width: 100%; }
 @media (max-width: 860px) { .cal-dia { height: 84px; } .cal-ev-linea .cal-ev-tipo, .cal-ev-org { display: none; } }
 .cal-ev-linea { flex-wrap: wrap; column-gap: 6px; row-gap: 0; } .cal-ev-tipo { flex: 0 0 auto; max-width: 100%; }
 
-/* Reglamento del calendario: índice a la izquierda, normas a la derecha */
-.regl-layout { display: grid; grid-template-columns: 270px minmax(0, 880px); gap: 20px; align-items: start; }
-.regl-indice { position: sticky; top: 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-.regl-indice h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-2); }
-.regl-indice nav { display: flex; flex-direction: column; gap: 2px; }
-.regl-indice nav a { display: flex; gap: 8px; align-items: baseline; padding: 6px 8px; border-radius: 8px; color: var(--texto); text-decoration: none; font-size: 13.5px; line-height: 1.35; }
-.regl-indice nav a:hover { background: var(--superficie-2); color: var(--acento-texto); }
-.regl-cal { padding: 2px 8px; }
-.regl-n { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
-  color: var(--acento-texto); background: var(--acento-suave); margin-right: 8px; }
-.regl-indice nav .regl-n { margin-right: 0; }
-.reglamento { display: grid; gap: 14px; }
-.seccion-reglamento { padding: 16px 20px; scroll-margin-top: 12px; border-left: 3px solid var(--acento); }
-.seccion-reglamento header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
-.seccion-reglamento h3 { margin: 0; font-size: 16px; display: flex; align-items: center; }
-.regl-candado { font-size: 13px; margin-left: 6px; }
-.regl-acciones { display: flex; gap: 4px; opacity: .45; transition: opacity .15s; }
-.seccion-reglamento:hover .regl-acciones, .regl-acciones:focus-within { opacity: 1; }
-.texto-reglamento { line-height: 1.6; font-size: 14px; color: var(--texto); }
-.texto-reglamento p { margin: 0 0 8px; }
-.texto-reglamento ul { margin: 4px 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
-.texto-reglamento li { position: relative; padding: 8px 12px 8px 26px; border-radius: 8px; background: var(--superficie-2); }
-.texto-reglamento li::before { content: ''; position: absolute; left: 11px; top: 16px; width: 6px; height: 6px; border-radius: 50%; background: var(--acento); }
-.texto-reglamento li strong, .regl-nota strong { color: var(--acento-texto); }
-.regl-nota { padding: 8px 12px; border-left: 2px solid var(--borde-fuerte); color: var(--texto-2); }
-.texto-reglamento .bloque-codigo { margin: 6px 0 10px; }
-@media (max-width: 1000px) { .regl-layout { grid-template-columns: 1fr; } .regl-indice { position: static; } }
-
 /* Ascensos: glosario de títulos */
 .asc-glosario { margin: 0 0 14px; font-size: 13px; }
 .asc-glosario summary { cursor: pointer; color: var(--acento-texto); }
@@ -1773,8 +1693,6 @@ tr.asc-en li a { overflow-wrap: anywhere; font-size: 12.5px; }
 
 /* v140: resumen del mes del perfil en grupos */
 
-.cal-reglas { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
-.cal-reglas svg { width: 14px; height: 14px; }
 
 /* v140: miembros con cuenta en el panel */
 .verificado { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; vertical-align: -2px; border-radius: 50%;
@@ -1833,16 +1751,6 @@ tr.asc-en li a { overflow-wrap: anywhere; font-size: 12.5px; }
 .sel-fecha-btn .sel-fecha-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-campos .sel-fecha { display: block; }
 .fila-campos .sel-fecha-btn { width: 100%; min-width: 0; }
-
-/* Reporte de bugs: respuestas rápidas, firma y foto de Discord */
-.foro-avatar.con-foto { overflow: hidden; background: var(--superficie-2); }
-.foro-avatar.con-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.foro-rapidas { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px 10px 4px 12px; font-size: 13px; border-bottom: 1px solid var(--borde); }
-.foro-firma { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
-.foro-firma select { width: auto; padding: 6px 10px; }
-.foro-responder-pie { flex-wrap: wrap; }
-.foro-firma span { white-space: nowrap; }
-.foro-firma select { max-width: 100%; min-width: 0; }
 
 /* Panel de administrador */
 .admin-cab { margin-bottom: 12px; }
