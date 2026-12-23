@@ -7,7 +7,7 @@
 1. Creá el proyecto en supabase.com y abrí **SQL Editor → New query**.
 2. Pegá todo `schema.sql` y tocá **Run**. Tiene que terminar sin errores.
 3. En **Project Settings → API**, copiá la *Project URL* y la clave *anon public* a `public/config.json`.
-4. Cargá los datos del original: `miembros`, `tropas`, `registros`, `reglamento`, `eventos`, `anuncios`, etc.
+4. Cargá los datos del original: `miembros`, `tropas`, `registros`, `eventos`, `anuncios`, etc.
    - Exportalos del proyecto viejo como CSV o con `pg_dump --data-only`.
    - Hacelo desde el SQL Editor o con `service_role`. Así los triggers lo toman como "sistema" y respetan ids, autores y fechas.
    - Con `pg_dump`, los ids de `miembros` son *identity*: usá `OVERRIDING SYSTEM VALUE`. Después corré:
@@ -30,8 +30,7 @@
 
 | Qué | Detalle |
 |---|---|
-| **`perfiles` ya no se lee completa** | Solo la ven la propia cuenta y Mariscal o Administrador Web (Panel de administrador, Pendientes). Para mostrar autor o avatar de otras cuentas (Reporte de bugs, Cambios de nombre, Herramienta de ascensos, Perfil) hay que leer la vista **`perfiles_publicos (id, nombre, miembro_id, discord_avatar, creado_en)`**. Cualquier cuenta aprobada la puede leer. Si se sigue leyendo `perfiles`, no da error: solo devuelve tu propia fila. |
-| **RPC nueva `ordenar_reglamento(p_orden bigint[])`** | Recibe los ids en el orden deseado y renumera `orden` 1..n en una sola transacción. Las secciones que no vienen en la lista van al final. Requiere Comandante en adelante. |
+| **`perfiles` ya no se lee completa** | Solo la ven la propia cuenta y Mariscal o Administrador Web (Panel de administrador, Pendientes). Para mostrar autor o avatar de otras cuentas (Cambios de nombre, Herramienta de ascensos, Perfil) hay que leer la vista **`perfiles_publicos (id, nombre, miembro_id, discord_avatar, creado_en)`**. Cualquier cuenta aprobada la puede leer. Si se sigue leyendo `perfiles`, no da error: solo devuelve tu propia fila. |
 | **`registrar_actividad`** | Con `p_tipo = 'ent_esp'` ahora guarda `p_especializacion` (ASE, APE, RNE; ARC se guarda como RNE). Si viene vacía o es inválida queda en null, sin error. |
 | **Resultados de una Try BU** | Cada ítem de `resultados.pasaron` trae además `meses` (AAAAMM en los que la try lo agregó a la BU). |
 | **`inactividades.autor_perfil`** | Puede ser null si se borró la cuenta del autor. |
@@ -40,7 +39,7 @@
 ## Qué endurece (resumen de `-- MEJORA:`)
 
 **Autoría y fechas**
-- Autor y fechas los pone el servidor, no el cliente: `eventos` (también al crear), temas y comentarios del Reporte de bugs (`editado_en` incluido), `inactividades`, `ascensos_revisiones`, `herramientas_bloqueadas` y `creado_en` de miembros, tropas y reglamento.
+- Autor y fechas los pone el servidor, no el cliente: `eventos` (también al crear), `inactividades`, `ascensos_revisiones`, `herramientas_bloqueadas` y `creado_en` de miembros y tropas.
 - `efectos_bu` solo lo escribe el servidor.
 - Las RPC y el SQL Editor se reconocen con `es_sistema()`. Esto reemplaza la bandera `bd21.sistema`.
 
@@ -68,9 +67,6 @@
   - como mucho una vez por informe en el que aparece cada persona.
 - Lo que no cumple se descarta sin error.
 - Al volver una revisión a borrador, se descuenta lo sumado en la BU.
-
-**Reglamento**
-- Una sección bloqueada no se edita ni se borra: `La sección está bloqueada: desbloqueala para editarla.` / `...para borrarla.`
 
 **Calendario**
 - Los organizadores que se agregan tienen que ser miembros activos: `Los organizadores tienen que ser miembros activos de la legión.`
@@ -121,6 +117,4 @@ psql -v ON_ERROR_STOP=1 -d panel21_test -f supabase/test/stubs.sql -f supabase/s
 
 Los archivos de `cambios/` se pegan una vez en el SQL Editor de un proyecto que ya está en uso. En un proyecto nuevo no hacen falta: `schema.sql` ya los incluye.
 
-## Tablas sin pantalla
-
-El panel ya no tiene las secciones Reglamento ni Reporte de bugs. Sus tablas (`reglamento`, `foro_temas`, `foro_comentarios`) siguen en el esquema para no perder lo que tengan cargado, pero ninguna pantalla las usa.
+`2026-12-23-quitar-reglamento-y-bugs.sql` borra datos y no se puede deshacer: elimina las tablas de las dos secciones que el panel ya no tiene.

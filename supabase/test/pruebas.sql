@@ -379,51 +379,7 @@ begin
 end $$;
 
 -- =====================================================================================================================
---  10. Reglamento: secciones bloqueadas y ordenar_reglamento
--- =====================================================================================================================
-do $$
-declare a bigint; b bigint; c bigint;
-begin
-  perform t.como('C');
-  insert into reglamento (orden, datos) values (1, '{"titulo":"A"}') returning id into a;
-  insert into reglamento (orden, datos) values (2, '{"titulo":"B"}') returning id into b;
-  insert into reglamento (orden, datos) values (3, '{"titulo":"C"}') returning id into c;
-  update reglamento set bloqueado = true where id = a;
-  perform t.falla(format($q$update reglamento set datos = '{"titulo":"A2"}' where id = %s$q$, a), 'está bloqueada');
-  perform t.falla(format('delete from reglamento where id = %s', a), 'está bloqueada');
-  perform ordenar_reglamento(array[c, a]);
-  perform t.ok((select array_agg(id order by orden) from reglamento) = array[c, a, b], 'ordenar_reglamento renumera 1..n');
-  perform t.ok((select array_agg(orden order by orden) from reglamento) = array[1, 2, 3], 'orden 1..n');
-  perform t.falla('select ordenar_reglamento(array[1, 1]::bigint[])', 'no es válido');
-  perform t.como('S');
-  perform t.falla(format('select ordenar_reglamento(array[%s, %s]::bigint[])', a, b), 'No tenés permiso');
-  perform t.falla($q$insert into reglamento (datos) values ('{}')$q$, 'row-level security');
-  perform t.sistema();
-end $$;
-
--- =====================================================================================================================
---  11. Reporte de bugs: autor y fechas del servidor
--- =====================================================================================================================
-do $$
-declare v_tema bigint;
-begin
-  perform t.como('S');
-  insert into foro_temas (titulo, texto, autor, creado_en) values ('Bug S', 'No anda', t.u('A'), '2000-01-01') returning id into v_tema;
-  perform t.ok((select autor = t.u('S') and creado_en = now() from foro_temas where id = v_tema), 'autor del tema lo pone el servidor');
-  perform t.falla(format($q$insert into foro_comentarios (tema_id, texto) values (%s, 'yo también')$q$, v_tema), 'row-level security');
-  perform t.falla(format($q$update foro_temas set fijado = true where id = %s$q$, v_tema), 'Solo el Administrador Web puede fijar');
-
-  perform t.como('A');
-  insert into foro_comentarios (tema_id, texto, creado_en, editado_en, firma) values (v_tema, 'Arreglado', '2000-01-01', '2000-01-01', 'admin');
-  perform t.ok((select creado_en = now() and editado_en is null and autor = t.u('A') from foro_comentarios where tema_id = v_tema),
-               'fechas del comentario del servidor');
-  update foro_comentarios set texto = 'Arreglado (v2)', editado_en = '2000-01-01' where tema_id = v_tema;
-  perform t.ok((select editado_en = now() from foro_comentarios where tema_id = v_tema), 'editado_en lo pone el servidor');
-  perform t.sistema();
-end $$;
-
--- =====================================================================================================================
---  12. Funciones internas y anon
+--  10. Funciones internas y anon
 -- =====================================================================================================================
 do $$
 begin
@@ -441,7 +397,7 @@ begin
 end $$;
 
 -- =====================================================================================================================
---  13. Enlaces de Discord: solo el Administrador Web, solo canales de Discord, y queda en los logs
+--  11. Enlaces de Discord: solo el Administrador Web, solo canales de Discord, y queda en los logs
 -- =====================================================================================================================
 do $$
 declare v_url text := 'https://discord.com/channels/123456789012345678/123456789012345679'; n int;

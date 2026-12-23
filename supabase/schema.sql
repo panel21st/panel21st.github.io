@@ -10,8 +10,8 @@
 --
 --  Contrato con el cliente: se mantienen EXACTOS los nombres de tablas, columnas, RPC, parámetros y textos de error.
 --  Cambio de contrato (único): `perfiles` ya no se lee completa por cualquiera; para nombres/avatares de otras cuentas
---  existe la vista `perfiles_publicos (id, nombre, miembro_id, discord_avatar, creado_en)`. Además hay una RPC nueva,
---  `ordenar_reglamento(p_orden bigint[])`. Ver LEEME.md.
+--  existe la vista `perfiles_publicos (id, nombre, miembro_id, discord_avatar, creado_en)`.
+--  Ver LEEME.md. Sin las tablas del Reglamento ni del Reporte de bugs: el panel no tiene esas secciones.
 -- =====================================================================================================================
 
 -- =====================================================================================================================
@@ -246,15 +246,6 @@ create table if not exists public.eventos (
 );
 create index if not exists eventos_fecha_idx on public.eventos (fecha);
 
--- ---------------------------------------------------------------- reglamento
-create table if not exists public.reglamento (
-  id         bigint generated always as identity primary key,
-  orden      int not null default 0,
-  datos      jsonb not null default '{}'::jsonb,
-  bloqueado  boolean not null default false,
-  creado_en  timestamptz not null default now()
-);
-
 -- ---------------------------------------------------------------- tipos de actividad y en qué columna suma cada uno
 create table if not exists public.tipos_actividad (
   id      text primary key,
@@ -298,30 +289,6 @@ create index if not exists actividades_fecha_idx on public.actividades (fecha de
 create index if not exists actividades_participantes_idx on public.actividades using gin (participantes);
 create index if not exists actividades_creado_en_idx on public.actividades (creado_en desc);
 create index if not exists actividades_tipo_fecha_idx on public.actividades (tipo, fecha desc);
-
--- ---------------------------------------------------------------- Reporte de bugs (foro)
--- (Las FK de autor siguen en cascada: los modelos del cliente esperan autor no nulo.)
-create table if not exists public.foro_temas (
-  id               bigserial primary key,
-  titulo           text not null check (length(trim(titulo)) between 1 and 120),
-  texto            text not null default '' check (length(texto) <= 5000),
-  autor            uuid not null default auth.uid() references public.perfiles(id) on delete cascade,
-  fijado           boolean not null default false,
-  creado_en        timestamptz not null default now(),
-  editado_en       timestamptz,
-  ultima_actividad timestamptz not null default now()
-);
-create table if not exists public.foro_comentarios (
-  id         bigserial primary key,
-  tema_id    bigint not null references public.foro_temas(id) on delete cascade,
-  texto      text not null check (length(trim(texto)) between 1 and 5000),
-  autor      uuid not null default auth.uid() references public.perfiles(id) on delete cascade,
-  creado_en  timestamptz not null default now(),
-  editado_en timestamptz,
-  firma      text check (firma in ('comandancia', 'admin'))
-);
-create index if not exists foro_comentarios_tema on public.foro_comentarios (tema_id, creado_en);
-comment on column public.foro_comentarios.firma is 'null = firma propia; comandancia = Comandancia 21st; admin = Administrador Web';
 
 -- ---------------------------------------------------------------- avisos de inactividad
 create table if not exists public.inactividades (
@@ -477,8 +444,6 @@ alter table public.eventos add constraint eventos_largos_check
 alter table public.ascensos_revisiones drop constraint if exists ascensos_revisiones_tamano_check;
 alter table public.ascensos_revisiones add constraint ascensos_revisiones_tamano_check
   check (octet_length(informes::text) <= 2000000 and octet_length(resultado::text) <= 1000000);
-alter table public.reglamento drop constraint if exists reglamento_tamano_check;
-alter table public.reglamento add constraint reglamento_tamano_check check (octet_length(datos::text) <= 200000);
 
 -- =====================================================================================================================
 --  2. PREDICADOS DE PERMISO (leen la fila de perfiles de auth.uid())
@@ -654,7 +619,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- MEJORA (S5): lectura pública mínima de cuentas. `perfiles` completa solo la ven la propia cuenta y
--- Mariscal/Administrador Web; para mostrar autor/avatar (Reporte de bugs, Cambios de nombre, Herramienta de ascensos)
+-- Mariscal/Administrador Web; para mostrar autor/avatar (Cambios de nombre, Herramienta de ascensos)
 -- cualquier cuenta aprobada lee esta vista. Corre con los permisos de su dueño (no aplica el RLS de perfiles).
 create or replace view public.perfiles_publicos as
   select p.id, p.nombre, p.miembro_id, p.discord_avatar, p.creado_en
@@ -989,7 +954,7 @@ create trigger zz_proteger_cuentas_mariscal before update on public.perfiles
   for each row execute function public.proteger_cuentas_mariscal();
 
 -- ---------------------------------------------------------------- miembros y tropas
--- MEJORA: creado_en lo pone el servidor (miembros, tropas, reglamento)
+-- MEJORA: creado_en lo pone el servidor (miembros, tropas)
 create or replace function public.auditoria_creado_en() returns trigger
 language plpgsql set search_path = public as $$
 begin
@@ -1256,98 +1221,6 @@ drop trigger if exists eventos_no_pasado on public.eventos;
 create trigger eventos_no_pasado before insert or update on public.eventos
   for each row execute function public.eventos_no_pasado();
 
--- ---------------------------------------------------------------- reglamento
--- MEJORA (D 10.4.5): una sección bloqueada no se edita ni se borra (antes solo lo controlaba el cliente).
--- Bloquear/desbloquear y moverla de lugar (orden) sí se puede.
-create or replace function public.proteger_seccion_reglamento() returns trigger
-language plpgsql set search_path = public as $$
-begin
-  if public.es_sistema() then return coalesce(new, old); end if;
-  if tg_op = 'DELETE' then
-    if old.bloqueado then raise exception 'La sección está bloqueada: desbloqueala para borrarla.'; end if;
-    return old;
-  end if;
-  if old.bloqueado and new.bloqueado and new.datos is distinct from old.datos then
-    raise exception 'La sección está bloqueada: desbloqueala para editarla.';
-  end if;
-  return new;
-end $$;
-drop trigger if exists proteger_seccion_reglamento on public.reglamento;
-create trigger proteger_seccion_reglamento before update or delete on public.reglamento
-  for each row execute function public.proteger_seccion_reglamento();
-
-drop trigger if exists auditoria_creado_en on public.reglamento;
-create trigger auditoria_creado_en before insert or update on public.reglamento
-  for each row execute function public.auditoria_creado_en();
-
--- ---------------------------------------------------------------- Reporte de bugs
--- MEJORA: autor y fechas los pone el servidor al crear
-create or replace function public.foro_tema_al_crear() returns trigger
-language plpgsql set search_path = public as $$
-begin
-  if public.es_sistema() then return new; end if;
-  new.autor := auth.uid(); new.creado_en := now(); new.editado_en := null; new.ultima_actividad := now();
-  return new;
-end $$;
-
--- Un tema solo lo edita (título/texto) su autor; fijar, solo el Administrador Web
-create or replace function public.foro_proteger_tema() returns trigger
-language plpgsql set search_path = public as $$
-begin
-  if not public.es_sistema() then
-    if (new.titulo is distinct from old.titulo or new.texto is distinct from old.texto) then
-      if old.autor is distinct from auth.uid() then raise exception 'Solo quien escribió el tema puede editarlo.'; end if;
-      new.editado_en := now();
-    else
-      new.editado_en := old.editado_en;                 -- MEJORA: el cliente no lo inventa
-    end if;
-    if new.fijado is distinct from old.fijado and not public.es_admin() then raise exception 'Solo el Administrador Web puede fijar temas.'; end if;   -- MEJORA (D 10.4.11): nombre actual
-    new.ultima_actividad := old.ultima_actividad;      -- MEJORA: la mueve solo un comentario nuevo
-  end if;
-  new.autor := old.autor; new.creado_en := old.creado_en;
-  return new;
-end $$;
-
--- Cada comentario nuevo sube el tema arriba de la lista
-create or replace function public.foro_tocar_tema() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  update foro_temas set ultima_actividad = now() where id = new.tema_id;
-  return new;
-end $$;
-
--- MEJORA (B17): en los comentarios el autor y las fechas los pone el servidor (antes editado_en salía del reloj del
--- cliente) y la firma "Comandancia 21st"/"Administrador Web" solo la usa el Administrador Web.
-create or replace function public.foro_proteger_comentario() returns trigger
-language plpgsql set search_path = public as $$
-begin
-  if public.es_sistema() then return new; end if;
-  if tg_op = 'INSERT' then
-    new.autor := auth.uid(); new.creado_en := now(); new.editado_en := null;
-  else
-    new.autor := old.autor; new.tema_id := old.tema_id; new.creado_en := old.creado_en;
-    new.editado_en := case when new.texto is distinct from old.texto then now() else old.editado_en end;
-  end if;
-  if new.firma is not null and new.firma is distinct from (case when tg_op = 'UPDATE' then old.firma end)
-     and not public.es_admin() then
-    raise exception 'Solo el Administrador Web puede firmar como Comandancia 21st o Administrador Web.';
-  end if;
-  return new;
-end $$;
-
-drop trigger if exists foro_tema_al_crear on public.foro_temas;
-create trigger foro_tema_al_crear before insert on public.foro_temas
-  for each row execute function public.foro_tema_al_crear();
-drop trigger if exists foro_proteger_tema on public.foro_temas;
-create trigger foro_proteger_tema before update on public.foro_temas
-  for each row execute function public.foro_proteger_tema();
-drop trigger if exists foro_proteger_comentario on public.foro_comentarios;
-create trigger foro_proteger_comentario before insert or update on public.foro_comentarios
-  for each row execute function public.foro_proteger_comentario();
-drop trigger if exists foro_tocar_tema on public.foro_comentarios;
-create trigger foro_tocar_tema after insert on public.foro_comentarios
-  for each row execute function public.foro_tocar_tema();
-
 -- ---------------------------------------------------------------- inactividades
 -- MEJORA: al crear, autor, fecha y estado los pone el servidor; MEJORA (B1): el mínimo de una semana va acá.
 create or replace function public.inact_al_crear() returns trigger
@@ -1583,11 +1456,6 @@ begin
     v_acc := case tg_op when 'INSERT' then 'Publicó anuncio' when 'UPDATE' then 'Editó anuncio' else 'Borró anuncio' end;
     v_det := '"' || coalesce(coalesce(n, o)->>'titulo', '') || '"';
 
-  elsif tg_table_name = 'reglamento' then
-    v_sec := 'Reglamento';
-    v_acc := case tg_op when 'INSERT' then 'Agregó al reglamento' when 'UPDATE' then 'Editó el reglamento' else 'Borró del reglamento' end;
-    v_det := coalesce(nullif(coalesce(n, o)->'datos'->>'titulo', ''), 'Sección ' || (coalesce(n, o)->>'id'));
-
   else return null; end if;
 
   insert into logs (perfil, quien, seccion, accion, detalle) values (auth.uid(), v_quien, v_sec, v_acc, left(v_det, 1000));
@@ -1612,7 +1480,7 @@ end $$;
 do $$
 declare t text;
 begin
-  foreach t in array array['actividades', 'miembros', 'eventos', 'inactividades', 'perfiles', 'anuncios', 'reglamento'] loop
+  foreach t in array array['actividades', 'miembros', 'eventos', 'inactividades', 'perfiles', 'anuncios'] loop
     execute format('drop trigger if exists anotar_log on public.%I', t);
     execute format('create trigger anotar_log after insert or update or delete on public.%I for each row execute function public.anotar_log()', t);
   end loop;
@@ -1813,28 +1681,6 @@ begin
   update miembros m set orden = (x->>'orden')::int
     from jsonb_array_elements(coalesce(p_orden, '[]')) x
    where m.id = (x->>'id')::bigint;
-end $$;
-
--- MEJORA (pedido de la vista Reglamento): reordenar en una sola transacción. p_orden = ids en el orden deseado; quedan
--- con orden 1..n. Las secciones que no vinieron en la lista van después, en el orden que tenían. Comandante en adelante.
-create or replace function public.ordenar_reglamento(p_orden bigint[]) returns void
-language plpgsql security definer set search_path = public as $$
-declare v_n int := coalesce(cardinality(p_orden), 0);
-begin
-  if not public.puede_editar() then raise exception 'No tenés permiso para hacer esto.'; end if;
-  if v_n = 0 then return; end if;
-  if v_n > 500 or (select count(distinct x) from unnest(p_orden) x) <> v_n or array_position(p_orden, null) is not null then
-    raise exception 'El orden del reglamento no es válido.';
-  end if;
-  perform 1 from reglamento order by id for update;
-  with pedido as (
-    select x.id, x.k from unnest(p_orden) with ordinality x(id, k)
-  ),
-  nuevo as (
-    select r.id, row_number() over (order by p.k nulls last, r.orden, r.id) n
-      from reglamento r left join pedido p on p.id = r.id
-  )
-  update reglamento r set orden = nuevo.n from nuevo where nuevo.id = r.id and r.orden is distinct from nuevo.n;
 end $$;
 
 create or replace function public.elegir_modelo(p_modelo text) returns void
@@ -2312,12 +2158,9 @@ alter table public.tropas                  enable row level security;
 alter table public.perfiles                enable row level security;
 alter table public.registros               enable row level security;
 alter table public.eventos                 enable row level security;
-alter table public.reglamento              enable row level security;
 alter table public.tipos_actividad         enable row level security;
 alter table public.tipos_actividad_efectos enable row level security;
 alter table public.actividades             enable row level security;
-alter table public.foro_temas              enable row level security;
-alter table public.foro_comentarios        enable row level security;
 alter table public.inactividades           enable row level security;
 alter table public.ascensos_revisiones     enable row level security;
 alter table public.bu_pendientes           enable row level security;
@@ -2332,15 +2175,15 @@ alter table public.herramientas_bloqueadas enable row level security;
 do $$
 declare t text;
 begin
-  foreach t in array array['ajustes', 'miembros', 'tropas', 'registros', 'eventos', 'reglamento', 'actividades',
-                           'tipos_actividad', 'tipos_actividad_efectos', 'inactividades', 'foro_temas', 'foro_comentarios',
+  foreach t in array array['ajustes', 'miembros', 'tropas', 'registros', 'eventos', 'actividades',
+                           'tipos_actividad', 'tipos_actividad_efectos', 'inactividades',
                            'ascensos_revisiones', 'bu_pendientes', 'anuncios', 'revisiones_actividad', 'cambios_nombre'] loop
     execute format('drop policy if exists "solo_aprobadas" on public.%I', t);
     execute format('create policy "solo_aprobadas" on public.%I as restrictive for all to authenticated
                     using ((select public.cuenta_aprobada())) with check ((select public.cuenta_aprobada()))', t);
   end loop;
   -- Lectura para cualquier cuenta aprobada
-  foreach t in array array['ajustes', 'miembros', 'tropas', 'eventos', 'reglamento', 'tipos_actividad', 'tipos_actividad_efectos',
+  foreach t in array array['ajustes', 'miembros', 'tropas', 'eventos', 'tipos_actividad', 'tipos_actividad_efectos',
                            'actividades', 'anuncios', 'revisiones_actividad', 'cambios_nombre'] loop
     execute format('drop policy if exists "leer" on public.%I', t);
     execute format('create policy "leer" on public.%I for select to authenticated using (true)', t);
@@ -2413,40 +2256,6 @@ create policy "modificar" on public.eventos for update to authenticated
 drop policy if exists "borrar" on public.eventos;
 create policy "borrar" on public.eventos for delete to authenticated
   using (public.puede_editar_evento(creado_por, creado_en) and not (select public.herramienta_bloqueada('calendario')));
-
--- ---------------------------------------------------------------- reglamento (Comandante en adelante)
-drop policy if exists "insertar" on public.reglamento;
-create policy "insertar" on public.reglamento for insert to authenticated with check ((select public.puede_editar()));
-drop policy if exists "modificar" on public.reglamento;
-create policy "modificar" on public.reglamento for update to authenticated
-  using ((select public.puede_editar())) with check ((select public.puede_editar()));
-drop policy if exists "borrar" on public.reglamento;
-create policy "borrar" on public.reglamento for delete to authenticated using ((select public.puede_editar()));
-
--- ---------------------------------------------------------------- Reporte de bugs
-drop policy if exists foro_temas_ver on public.foro_temas;
-create policy foro_temas_ver on public.foro_temas for select to authenticated using (true);
-drop policy if exists foro_temas_crear on public.foro_temas;
-create policy foro_temas_crear on public.foro_temas for insert to authenticated
-  with check (autor = (select auth.uid()) and (fijado = false or (select public.es_admin())));
-drop policy if exists foro_temas_editar on public.foro_temas;
-create policy foro_temas_editar on public.foro_temas for update to authenticated
-  using (autor = (select auth.uid()) or (select public.es_admin())) with check (autor = (select auth.uid()) or (select public.es_admin()));
-drop policy if exists foro_temas_borrar on public.foro_temas;
-create policy foro_temas_borrar on public.foro_temas for delete to authenticated
-  using (autor = (select auth.uid()) or (select public.es_admin()));
-
-drop policy if exists foro_com_ver on public.foro_comentarios;
-create policy foro_com_ver on public.foro_comentarios for select to authenticated using (true);
-drop policy if exists foro_com_crear on public.foro_comentarios;
-create policy foro_com_crear on public.foro_comentarios for insert to authenticated
-  with check (autor = (select auth.uid()) and (select public.es_admin()));      -- solo el Administrador Web responde
-drop policy if exists foro_com_editar on public.foro_comentarios;
-create policy foro_com_editar on public.foro_comentarios for update to authenticated
-  using (autor = (select auth.uid())) with check (autor = (select auth.uid()));
-drop policy if exists foro_com_borrar on public.foro_comentarios;
-create policy foro_com_borrar on public.foro_comentarios for delete to authenticated
-  using (autor = (select auth.uid()) or (select public.es_admin()));
 
 -- ---------------------------------------------------------------- inactividades
 drop policy if exists inact_ver on public.inactividades;
@@ -2544,8 +2353,7 @@ revoke all on all tables in schema public from anon, authenticated;
 grant select, update                 on public.perfiles to authenticated;
 grant select                         on public.perfiles_publicos to authenticated;
 grant select, update                 on public.ajustes to authenticated;
-grant select, insert, update, delete on public.miembros, public.tropas, public.registros, public.eventos, public.reglamento,
-                                        public.foro_temas, public.foro_comentarios, public.inactividades,
+grant select, insert, update, delete on public.miembros, public.tropas, public.registros, public.eventos, public.inactividades,
                                         public.ascensos_revisiones, public.anuncios to authenticated;
 grant select                         on public.tipos_actividad, public.tipos_actividad_efectos, public.actividades,
                                         public.bu_pendientes, public.revisiones_actividad, public.cambios_nombre,
@@ -2584,7 +2392,7 @@ grant execute on function
   -- RPC de la app
   public.vincular_discord(), public.completar_datos_cuenta(text, text, text, text), public.aprobar_cuenta(uuid, bigint, text, text),
   public.borrar_cuenta(uuid), public.suspender_cuenta(uuid, boolean), public.marcar_notificaciones_vistas(),
-  public.ordenar_miembros(jsonb), public.ordenar_reglamento(bigint[]), public.elegir_modelo(text), public.cambiar_grado_miembro(bigint, text),
+  public.ordenar_miembros(jsonb), public.elegir_modelo(text), public.cambiar_grado_miembro(bigint, text),
   public.cambiar_nombre(bigint, text), public.dar_baja_miembro(bigint, boolean), public.miembros_con_cuenta(),
   public.hora_servidor(), public.ajustes_planilla(int, int), public.aplicar_bu_revision(bigint, jsonb, jsonb),
   public.resolver_peticion_bu(bigint[], text, bigint, text, text),
@@ -2606,7 +2414,7 @@ begin
   if not exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
     create publication supabase_realtime;
   end if;
-  foreach t in array array['registros', 'miembros', 'eventos', 'reglamento', 'actividades', 'foro_temas', 'foro_comentarios',
+  foreach t in array array['registros', 'miembros', 'eventos', 'actividades',
                            'inactividades', 'perfiles', 'ascensos_revisiones', 'tropas', 'bu_pendientes', 'anuncios',
                            'herramientas_bloqueadas', 'revisiones_actividad'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
